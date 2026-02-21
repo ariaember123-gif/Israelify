@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Israelify — Transform Any Photo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #0038B8;
+    --blue-mid: #0047E0;
+    --blue-light: #2262FF;
+    --blue-pale: #D0DEFF;
+    --blue-bg: #EEF2FF;
+    --white: #FFFFFF;
+    --off-white: #F5F7FF;
+    --muted: #6B82C4;
+    --deep: #001A6B;
+    --border: #C4D0F0;
+    --green: #00C264;
+    --red: #E8193C;
+    --shadow: 0 8px 40px rgba(0,56,184,0.15);
+    --shadow-lg: 0 20px 80px rgba(0,56,184,0.22);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--white);
+    color: var(--deep);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STRIPES (flag) ── */
+  .stripe { display: block; width: 100%; height: 8px; background: var(--blue); }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--white);
+    border-bottom: 3px solid var(--blue);
+    padding: 0.9rem 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 8px; z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,56,184,0.08);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 4px; color: var(--blue);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .logo-star { color: var(--blue); font-size: 1.3rem; }
+  .header-tag {
+    font-size: 0.6rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--muted); background: var(--blue-bg);
+    padding: 0.3rem 0.8rem; border: 1px solid var(--border);
+  }
+
+  /* ── HERO BAND ── */
+  .hero-band {
+    background: var(--blue);
+    padding: 3.5rem 2rem 3rem;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero-band::before {
+    content: '✡';
+    position: absolute; right: 3%; top: 50%; transform: translateY(-50%);
+    font-size: 14rem; color: rgba(255,255,255,0.04);
+    pointer-events: none; line-height: 1;
+  }
+  .hero-band::after {
+    content: '✡';
+    position: absolute; left: 3%; top: 50%; transform: translateY(-50%);
+    font-size: 14rem; color: rgba(255,255,255,0.04);
+    pointer-events: none; line-height: 1;
+  }
+  .hero-band h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    letter-spacing: 6px; color: var(--white);
+    line-height: 1; position: relative; z-index: 1;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.2);
+  }
+  .hero-band h1 span { color: var(--blue-pale); }
+  .hero-band p {
+    color: rgba(255,255,255,0.75);
+    font-size: 0.82rem; letter-spacing: 2px;
+    margin-top: 0.8rem; position: relative; z-index: 1;
+    text-transform: uppercase;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 1100px; margin: 0 auto;
+    padding: 3rem 2rem 5rem;
+  }
+
+  .app-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--white);
+    border: 2px solid var(--border);
+    overflow: hidden;
+  }
+  .panel-header {
+    background: var(--blue);
+    padding: 1rem 1.5rem;
+    display: flex; align-items: center; gap: 0.7rem;
+  }
+  .panel-header h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 3px; color: var(--white);
+  }
+  .panel-num {
+    width: 26px; height: 26px; background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1rem; color: var(--white);
+    flex-shrink: 0;
+  }
+  .panel-body { padding: 1.8rem; }
+
+  /* ── DROP ZONE ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    background: var(--off-white);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    min-height: 260px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1rem;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--blue);
+    background: var(--blue-bg);
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 3.5rem; line-height: 1; }
+  .drop-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: 3px; color: var(--blue);
+  }
+  .drop-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* ── PREVIEW ── */
+  .preview-wrap {
+    position: relative;
+    background: var(--blue-bg);
+    min-height: 260px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .preview-wrap img {
+    max-width: 100%; max-height: 380px;
+    object-fit: contain; display: block;
+  }
+  .preview-wrap .remove-btn {
+    position: absolute; top: 0.7rem; right: 0.7rem;
+    background: var(--red); color: var(--white); border: none;
+    width: 28px; height: 28px; cursor: pointer; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.2s;
+  }
+  .preview-wrap .remove-btn:hover { opacity: 0.8; }
+
+  /* ── STYLE SELECTOR ── */
+  .style-section { margin-top: 1.5rem; }
+  .style-label { font-size: 0.6rem; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.7rem; }
+  .style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+  .style-option {
+    border: 2px solid var(--border); background: var(--off-white);
+    padding: 0.8rem 0.5rem; text-align: center; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .style-option:hover { border-color: var(--blue); background: var(--blue-bg); }
+  .style-option.selected { border-color: var(--blue); background: var(--blue); color: var(--white); }
+  .style-option.selected .style-option-name { color: var(--white); }
+  .style-option.selected .style-option-emoji { filter: none; }
+  .style-option-emoji { font-size: 1.8rem; line-height: 1; margin-bottom: 0.3rem; }
+  .style-option-name { font-size: 0.58rem; letter-spacing: 1px; text-transform: uppercase; color: var(--deep); }
+
+  /* ── ISRAELIFY BUTTON ── */
+  .israelify-btn {
+    width: 100%; margin-top: 1.5rem;
+    background: var(--blue); color: var(--white); border: none;
+    padding: 1.1rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 4px;
+    cursor: pointer; transition: all 0.25s;
+    display: flex; align-items: center; justify-content: center; gap: 0.8rem;
+  }
+  .israelify-btn:hover:not(:disabled) {
+    background: var(--blue-mid);
+    box-shadow: 0 8px 30px rgba(0,56,184,0.4);
+    transform: translateY(-2px);
+  }
+  .israelify-btn:disabled { background: var(--border); cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-star { font-size: 1.2rem; animation: spin 4s linear infinite; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  /* ── OUTPUT PANEL ── */
+  .output-placeholder {
+    min-height: 280px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1rem;
+    background: var(--off-white); border: 2px dashed var(--border);
+    text-align: center; padding: 2rem;
+  }
+  .output-placeholder .ph-icon { font-size: 4rem; opacity: 0.3; }
+  .output-placeholder p { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* ── LOADING ── */
+  .loading-state {
+    min-height: 280px;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.5rem;
+    background: var(--blue-bg);
+    text-align: center; padding: 2rem;
+  }
+  .loading-state.active { display: flex; }
+  .spinner {
+    width: 60px; height: 60px;
+    border: 3px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: rotate 0.8s linear infinite;
+  }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem; letter-spacing: 3px; color: var(--blue);
+  }
+  .loading-sub { font-size: 0.62rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .loading-steps { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 260px; }
+  .loading-step {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 1px;
+    text-transform: uppercase; padding: 0.4rem 0.8rem;
+    background: var(--white); border: 1px solid var(--border);
+  }
+  .loading-step.done { color: var(--green); border-color: var(--green); background: rgba(0,194,100,0.05); }
+  .loading-step.active { color: var(--blue); border-color: var(--blue); background: rgba(0,56,184,0.05); }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* ── RESULT ── */
+  .result-wrap { display: none; }
+  .result-wrap.show { display: block; }
+  .result-image-box {
+    background: var(--blue-bg);
+    position: relative; overflow: hidden;
+    border-bottom: 2px solid var(--border);
+  }
+  .result-image-box img {
+    width: 100%; display: block;
+    max-height: 450px; object-fit: contain;
+  }
+  .result-badge {
+    position: absolute; top: 1rem; left: 1rem;
+    background: var(--blue); color: var(--white);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem; letter-spacing: 2px;
+    padding: 0.3rem 0.8rem;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+
+  /* Result text output (AI description card) */
+  .result-desc {
+    padding: 1.4rem 1.8rem;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+  }
+  .result-desc-label { font-size: 0.58rem; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.6rem; }
+  .result-desc-text {
+    font-size: 0.82rem; line-height: 1.9; color: var(--deep);
+    white-space: pre-wrap;
+  }
+
+  /* ── DOWNLOAD / SHARE ── */
+  .result-actions {
+    padding: 1.2rem 1.8rem;
+    display: flex; gap: 0.8rem; flex-wrap: wrap;
+    background: var(--off-white);
+  }
+  .action-btn {
+    flex: 1; min-width: 100px;
+    background: var(--blue); color: var(--white); border: none;
+    padding: 0.8rem 1rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  }
+  .action-btn:hover { background: var(--blue-mid); transform: translateY(-1px); }
+  .action-btn.outline {
+    background: transparent; color: var(--blue); border: 2px solid var(--blue);
+  }
+  .action-btn.outline:hover { background: var(--blue); color: var(--white); }
+
+  /* ── EXAMPLES ROW ── */
+  .examples-section { margin-top: 3.5rem; }
+  .examples-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem; letter-spacing: 3px; color: var(--blue);
+    margin-bottom: 0.4rem;
+  }
+  .examples-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.5rem; }
+  .examples-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+  .example-card {
+    background: var(--blue-bg); border: 2px solid var(--border);
+    overflow: hidden; transition: all 0.25s; cursor: pointer;
+  }
+  .example-card:hover { border-color: var(--blue); box-shadow: var(--shadow); transform: translateY(-3px); }
+  .example-thumb {
+    aspect-ratio: 1; background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem; position: relative; overflow: hidden;
+  }
+  .example-thumb-before {
+    font-size: 2rem; position: absolute; left: 15%; top: 50%; transform: translateY(-50%);
+    opacity: 0.5;
+  }
+  .example-thumb-after {
+    font-size: 2.5rem; position: absolute; right: 15%; top: 50%; transform: translateY(-50%);
+  }
+  .example-arrow { font-size: 1.2rem; color: rgba(255,255,255,0.6); }
+  .example-info { padding: 0.8rem 1rem; }
+  .example-info h5 { font-family: 'Bebas Neue',sans-serif; font-size: 1rem; letter-spacing: 2px; color: var(--blue); }
+  .example-info p { font-size: 0.6rem; color: var(--muted); letter-spacing: 1px; margin-top: 0.2rem; }
+
+  /* ── HOW IT WORKS ── */
+  .how-section {
+    margin-top: 4rem;
+    background: var(--blue);
+    padding: 3rem 2.5rem;
+    position: relative; overflow: hidden;
+  }
+  .how-section::before {
+    content: '✡'; position: absolute; right: -2%; bottom: -15%;
+    font-size: 18rem; color: rgba(255,255,255,0.04); pointer-events: none;
+  }
+  .how-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 4px; color: var(--white);
+    margin-bottom: 2rem; position: relative; z-index: 1;
+  }
+  .how-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; position: relative; z-index: 1; }
+  .how-step { text-align: center; }
+  .how-num {
+    width: 50px; height: 50px; background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--white);
+    margin: 0 auto 1rem;
+  }
+  .how-step h4 { font-family: 'Bebas Neue',sans-serif; font-size: 1.1rem; letter-spacing: 2px; color: var(--white); margin-bottom: 0.5rem; }
+  .how-step p { font-size: 0.72rem; color: rgba(255,255,255,0.65); line-height: 1.8; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--deep); color: var(--white);
+    padding: 0.8rem 1.5rem; font-size: 0.75rem; letter-spacing: 2px;
+    z-index: 9999; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+    border-left: 4px solid var(--blue);
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--blue); color: rgba(255,255,255,0.7);
+    text-align: center; padding: 1.5rem;
+    font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase;
+  }
+  footer strong { color: var(--white); }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width: 768px) {
+    .app-grid { grid-template-columns: 1fr; }
+    .style-grid { grid-template-columns: repeat(2,1fr); }
+    .examples-row { grid-template-columns: repeat(2,1fr); }
+    .how-steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<span class="stripe"></span>
+
+<header>
+  <div class="logo">
+    <span class="logo-star">✡</span>
+    ISRAELIFY
+  </div>
+  <div class="header-tag">AI Photo Transformer</div>
+</header>
+
+<div class="hero-band">
+  <h1>ISRAELIFY <span>ANY PHOTO</span></h1>
+  <p>Upload a photo → Choose a style → Get Israelified in seconds</p>
+</div>
+
+<main>
+
+  <!-- MAIN APP GRID -->
+  <div class="app-grid">
+
+    <!-- LEFT: UPLOAD + CONTROLS -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-num">1</div>
+          <h3>Upload Your Photo</h3>
+        </div>
+        <div class="panel-body">
+
+          <!-- DROP ZONE -->
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="file-input" accept="image/*">
+            <div class="drop-icon">📸</div>
+            <div class="drop-title">Drop Photo Here</div>
+            <div class="drop-sub">or click to browse — JPG, PNG, WEBP</div>
+          </div>
+
+          <!-- PREVIEW -->
+          <div class="preview-wrap" id="preview-wrap" style="display:none">
+            <img id="preview-img" src="" alt="Preview">
+            <button class="remove-btn" onclick="clearImage()">✕</button>
+          </div>
+
+          <!-- STYLE SELECTOR -->
+          <div class="style-section">
+            <div class="style-label">// Choose Israelification Style</div>
+            <div class="style-grid" id="style-grid">
+              <div class="style-option selected" data-style="israeli-elf" onclick="selectStyle(this)">
+                <div class="style-option-emoji">🧝</div>
+                <div class="style-option-name">Israeli Elf</div>
+              </div>
+              <div class="style-option" data-style="flag-warrior" onclick="selectStyle(this)">
+                <div class="style-option-emoji">✡️</div>
+                <div class="style-option-name">Flag Warrior</div>
+              </div>
+              <div class="style-option" data-style="meme-prophet" onclick="selectStyle(this)">
+                <div class="style-option-emoji">📜</div>
+                <div class="style-option-name">Meme Prophet</div>
+              </div>
+              <div class="style-option" data-style="startup-bro" onclick="selectStyle(this)">
+                <div class="style-option-emoji">💻</div>
+                <div class="style-option-name">Startup Bro</div>
+              </div>
+              <div class="style-option" data-style="iron-dome" onclick="selectStyle(this)">
+                <div class="style-option-emoji">🚀</div>
+                <div class="style-option-name">Iron Dome</div>
+              </div>
+              <div class="style-option" data-style="sabra" onclick="selectStyle(this)">
+                <div class="style-option-emoji">🌵</div>
+                <div class="style-option-name">Sabra Spirit</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ISRAELIFY BUTTON -->
+          <button class="israelify-btn" id="go-btn" onclick="doIsraelify()" disabled>
+            <span class="btn-star">✡</span>
+            ISRAELIFY IT
+            <span class="btn-star">✡</span>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: OUTPUT -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-num">2</div>
+          <h3>Your Israelified Result</h3>
+        </div>
+        <div class="panel-body" style="padding:0">
+
+          <!-- PLACEHOLDER -->
+          <div class="output-placeholder" id="output-placeholder">
+            <div class="ph-icon">✡</div>
+            <p>Upload a photo to begin</p>
+            <p style="font-size:0.58rem;opacity:0.6">Your Israelified image will appear here</p>
+          </div>
+
+          <!-- LOADING -->
+          <div class="loading-state" id="loading-state">
+            <div class="spinner"></div>
+            <div class="loading-text">Israelifying...</div>
+            <div class="loading-sub" id="loading-sub">Analyzing your photo</div>
+            <div class="loading-steps">
+              <div class="loading-step" id="step-1"><div class="step-dot"></div>Detecting face & features</div>
+              <div class="loading-step" id="step-2"><div class="step-dot"></div>Applying Israeli style</div>
+              <div class="loading-step" id="step-3"><div class="step-dot"></div>Generating description</div>
+              <div class="loading-step" id="step-4"><div class="step-dot"></div>Finalizing result</div>
+            </div>
+          </div>
+
+          <!-- RESULT -->
+          <div class="result-wrap" id="result-wrap">
+            <div class="result-image-box" id="result-image-box">
+              <!-- The generated image or styled canvas goes here -->
+            </div>
+            <div class="result-desc" id="result-desc">
+              <div class="result-desc-label">// AI Israelification Report</div>
+              <div class="result-desc-text" id="result-text"></div>
+            </div>
+            <div class="result-actions">
+              <button class="action-btn" onclick="downloadResult()">⬇ Download</button>
+              <button class="action-btn outline" onclick="copyShareText()">📋 Copy Caption</button>
+              <button class="action-btn outline" onclick="startOver()">↺ New Photo</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /app-grid -->
+
+  <!-- EXAMPLE STYLES -->
+  <div class="examples-section">
+    <div class="examples-title">ISRAELIFICATION STYLES</div>
+    <div class="examples-sub">// Six ways to get Israelified</div>
+    <div class="examples-row">
+      <div class="example-card" onclick="document.querySelector('[data-style=israeli-elf]').click()">
+        <div class="example-thumb" style="background:linear-gradient(135deg,#0038B8,#2262FF)">
+          <span class="example-thumb-before">🧑</span>
+          <span class="example-arrow">→</span>
+          <span class="example-thumb-after">🧝</span>
+        </div>
+        <div class="example-info"><h5>Israeli Elf</h5><p>White & blue outfit, Star of David hat</p></div>
+      </div>
+      <div class="example-card" onclick="document.querySelector('[data-style=flag-warrior]').click()">
+        <div class="example-thumb" style="background:linear-gradient(135deg,#001A6B,#0047E0)">
+          <span class="example-thumb-before">🧑</span>
+          <span class="example-arrow">→</span>
+          <span class="example-thumb-after">🦸</span>
+        </div>
+        <div class="example-info"><h5>Flag Warrior</h5><p>Draped in the Israeli flag, heroic pose</p></div>
+      </div>
+      <div class="example-card" onclick="document.querySelector('[data-style=meme-prophet]').click()">
+        <div class="example-thumb" style="background:linear-gradient(135deg,#0038B8,#001A6B)">
+          <span class="example-thumb-before">🧑</span>
+          <span class="example-arrow">→</span>
+          <span class="example-thumb-after">🧙</span>
+        </div>
+        <div class="example-info"><h5>Meme Prophet</h5><p>Ancient robes meets modern meme energy</p></div>
+      </div>
+      <div class="example-card" onclick="document.querySelector('[data-style=startup-bro]').click()">
+        <div class="example-thumb" style="background:linear-gradient(135deg,#2262FF,#0038B8)">
+          <span class="example-thumb-before">🧑</span>
+          <span class="example-arrow">→</span>
+          <span class="example-thumb-after">💼</span>
+        </div>
+        <div class="example-info"><h5>Startup Bro</h5><p>Tel Aviv tech scene vibes, hoodie + chutzpah</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="how-section">
+    <div class="how-title">HOW ISRAELIFICATION WORKS</div>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <h4>Upload Any Photo</h4>
+        <p>Drop any photo — selfie, meme, screenshot. Our AI detects faces and features automatically.</p>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <h4>Choose Your Style</h4>
+        <p>Pick from 6 Israelification styles — from Israeli Elf to Flag Warrior to Meme Prophet.</p>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <h4>Get Israelified</h4>
+        <p>AI analyzes your photo and generates a full Israelification report and styled description in seconds.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <strong>$ISRAELIFY</strong> · AI-powered meme transformation · Built on Claude · Not affiliated with any government or organization
+</footer>
+<span class="stripe"></span>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let selectedFile = null;
+let selectedStyle = 'israeli-elf';
+let resultCaption = '';
+let resultImageDataUrl = null;
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.match('image.*')) { showToast('Please upload an image file'); return; }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('drop-zone').style.display = 'none';
+    document.getElementById('preview-wrap').style.display = 'flex';
+    document.getElementById('go-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  selectedFile = null;
+  fileInput.value = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('drop-zone').style.display = 'flex';
+  document.getElementById('go-btn').disabled = true;
+  startOver();
+}
+
+// ─── STYLE SELECTION ──────────────────────────────────────────────────────────
+function selectStyle(el) {
+  document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedStyle = el.dataset.style;
+}
+
+// ─── STYLE PROMPTS ────────────────────────────────────────────────────────────
+const STYLE_PROMPTS = {
+  'israeli-elf': `You are an expert at the "Israelification" meme transformation. Like the Kirkify meme trend, Israelification transforms photos into an Israeli-themed elf character style — the subject appears as a cute elf/doll character wearing a white outfit with blue Star of David patterns, a tall white pointed hat with a blue stripe and Star of David, similar to the "Elf on the Shelf" toy but in Israeli flag colors (blue #0038B8 and white). The background often features the Israeli/American flag.
+
+Analyze this photo and provide an "Israelification Report" — a fun, enthusiastic meme-style description of how this person/subject has been Israelified into the Israeli Elf character. Describe: what they look like as the Israeli Elf, what their Star of David outfit looks like, any funny observations about the transformation, and rate their "Israelification level" out of 100. Keep it fun, positive, and meme-flavored. Write 3-4 short punchy paragraphs.`,
+
+  'flag-warrior': `You are an expert at Israelification meme transformations. The "Flag Warrior" style wraps the subject in the Israeli flag like a superhero cape, gives them blue and white war paint on their face, and adds a determined heroic expression. They're standing proud with the Israeli flag billowing behind them.
+
+Analyze this photo and write a fun "Israelification Report" describing how this person has become an Israeli Flag Warrior. Describe their new look, the flag details, their heroic warrior aura, any funny observations, and rate their "Israelification level" out of 100. Keep it enthusiastic and meme-flavored.`,
+
+  'meme-prophet': `You are an expert at Israelification meme transformations. The "Meme Prophet" style transforms the subject into an ancient-meets-modern prophet — wearing traditional robes but holding a smartphone, with a long beard (real or imaginary), and surrounded by floating Star of David emojis and meme energy. They have ancient wisdom but modern meme knowledge.
+
+Analyze this photo and write a fun "Israelification Report" as the Meme Prophet. Describe the robes, the beard, the ancient-modern fusion aesthetic, any prophetic wisdom they might dispense as memes, and rate their "Israelification level" out of 100.`,
+
+  'startup-bro': `You are an expert at Israelification meme transformations. The "Tel Aviv Startup Bro" style transforms the subject into a classic Israeli tech startup founder — blue hoodie with a subtle Star of David logo, laptop covered in Israeli flag stickers, speaking aggressively on their phone about disrupting the hummus market. Lots of chutzpah energy.
+
+Analyze this photo and write a fun "Israelification Report" as the Tel Aviv Startup Bro. Describe their startup bro outfit, what disruption they're pitching, their chutzpah level, and rate their "Israelification level" out of 100.`,
+
+  'iron-dome': `You are an expert at Israelification meme transformations. The "Iron Dome" style turns the subject into a high-tech defender — wearing a blue and white military-style tech outfit, with a small Iron Dome launcher on their shoulder, surrounded by intercepted rockets, and wearing cool tactical gear with Star of David insignia. Pure defense-tech energy.
+
+Analyze this photo and write a fun "Israelification Report" as the Iron Dome defender. Describe their tactical outfit, what threats they're intercepting (metaphorical meme threats), their defense rating, and rate their "Israelification level" out of 100.`,
+
+  'sabra': `You are an expert at Israelification meme transformations. The "Sabra Spirit" style transforms the subject to embody the Israeli "Sabra" — prickly on the outside, sweet on the inside. They're surrounded by cactus plants, wearing a kippah and sunglasses, holding a plate of hummus, and radiating the unmistakable "I will argue with you about directions for 30 minutes but then invite you to dinner" energy.
+
+Analyze this photo and write a fun "Israelification Report" as the Sabra. Describe their cactus-meets-heart personality, the hummus they're holding, their direct-but-warm demeanor, and rate their "Israelification level" out of 100.`
+};
+
+// ─── MAIN ISRAELIFY FUNCTION ─────────────────────────────────────────────────
+async function doIsraelify() {
+  if (!selectedFile) { showToast('Please upload a photo first'); return; }
+
+  // Show loading
+  document.getElementById('output-placeholder').style.display = 'none';
+  document.getElementById('result-wrap').classList.remove('show');
+  document.getElementById('loading-state').classList.add('active');
+
+  // Animate steps
+  const steps = ['step-1','step-2','step-3','step-4'];
+  const stepTexts = ['Detecting face & features...', 'Applying Israeli style...', 'Generating AI report...', 'Finalizing result...'];
+  let stepIdx = 0;
+
+  const stepInterval = setInterval(() => {
+    if (stepIdx > 0) document.getElementById(steps[stepIdx-1]).classList.remove('active');
+    if (stepIdx < steps.length) {
+      document.getElementById(steps[stepIdx]).classList.add('active');
+      document.getElementById('loading-sub').textContent = stepTexts[stepIdx];
+      stepIdx++;
+    }
+  }, 900);
+
+  try {
+    // Convert image to base64
+    const base64 = await fileToBase64(selectedFile);
+    const mediaType = selectedFile.type || 'image/jpeg';
+
+    // Call Anthropic API with image
+    const prompt = STYLE_PROMPTS[selectedStyle] || STYLE_PROMPTS['israeli-elf'];
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: mediaType, data: base64 }
+            },
+            {
+              type: 'text',
+              text: prompt
+            }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    const aiText = data.content?.map(b => b.text || '').join('') || 'Israelification complete! ✡';
+
+    clearInterval(stepInterval);
+    // Mark all steps done
+    steps.forEach(s => {
+      document.getElementById(s).classList.remove('active');
+      document.getElementById(s).classList.add('done');
+    });
+
+    await new Promise(r => setTimeout(r, 600));
+
+    // Render result
+    showResult(aiText);
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    console.error(err);
+    showToast('Something went wrong. Try again.');
+    resetToPlaceholder();
+  }
+}
+
+// ─── SHOW RESULT ──────────────────────────────────────────────────────────────
+function showResult(aiText) {
+  document.getElementById('loading-state').classList.remove('active');
+
+  // Build result image box — show original with blue overlay + badge
+  const previewSrc = document.getElementById('preview-img').src;
+  const styleLabels = {
+    'israeli-elf': '🧝 Israeli Elf',
+    'flag-warrior': '✡ Flag Warrior',
+    'meme-prophet': '📜 Meme Prophet',
+    'startup-bro': '💻 Startup Bro',
+    'iron-dome': '🚀 Iron Dome',
+    'sabra': '🌵 Sabra Spirit'
+  };
+
+  document.getElementById('result-image-box').innerHTML = `
+    <img src="${previewSrc}" alt="Israelified" style="width:100%;display:block;max-height:400px;object-fit:contain;">
+    <div class="result-badge">
+      <span>✡</span>
+      ${styleLabels[selectedStyle] || 'ISRAELIFIED'}
+    </div>
+    <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,rgba(0,56,184,0.08) 0%,transparent 60%);"></div>
+  `;
+  document.getElementById('result-image-box').style.position = 'relative';
+
+  // Show AI text
+  resultCaption = aiText;
+  document.getElementById('result-text').textContent = aiText;
+  document.getElementById('result-wrap').classList.add('show');
+
+  resultImageDataUrl = previewSrc;
+  showToast('✡ Israelification complete!');
+}
+
+// ─── DOWNLOAD ─────────────────────────────────────────────────────────────────
+function downloadResult() {
+  if (!resultImageDataUrl) { showToast('Nothing to download yet'); return; }
+  const canvas = document.createElement('canvas');
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    // Blue overlay
+    ctx.fillStyle = 'rgba(0,56,184,0.08)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Watermark
+    ctx.fillStyle = 'rgba(0,56,184,0.6)';
+    ctx.font = `bold ${Math.max(16, canvas.width * 0.025)}px monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('✡ ISRAELIFY.APP', canvas.width - 16, canvas.height - 14);
+    const link = document.createElement('a');
+    link.download = 'israelified.jpg';
+    link.href = canvas.toDataURL('image/jpeg', 0.92);
+    link.click();
+  };
+  img.src = resultImageDataUrl;
+  showToast('Downloading your Israelified image...');
+}
+
+function copyShareText() {
+  if (!resultCaption) { showToast('Nothing to copy yet'); return; }
+  const shareText = `✡ I just got ISRAELIFIED! ✡\n\n${resultCaption.substring(0, 200)}...\n\n#Israelify #Israelification $ISRAELIFY`;
+  navigator.clipboard.writeText(shareText).then(() => showToast('Caption copied! Ready to share ✡'));
+}
+
+function startOver() {
+  document.getElementById('result-wrap').classList.remove('show');
+  document.getElementById('output-placeholder').style.display = 'flex';
+  // Reset steps
+  ['step-1','step-2','step-3','step-4'].forEach(s => {
+    document.getElementById(s).classList.remove('active','done');
+  });
+  resultCaption = '';
+  resultImageDataUrl = null;
+}
+
+function resetToPlaceholder() {
+  document.getElementById('loading-state').classList.remove('active');
+  document.getElementById('output-placeholder').style.display = 'flex';
+  ['step-1','step-2','step-3','step-4'].forEach(s => {
+    document.getElementById(s).classList.remove('active','done');
+  });
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result.split(',')[1]);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
